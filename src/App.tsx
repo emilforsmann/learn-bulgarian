@@ -1,6 +1,24 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { cva } from 'class-variance-authority';
+import styles from './App.module.css';
 
-const ALPHABET_DATA = [
+interface Letter {
+  cyr: string;
+  lat: string;
+  sound: string;
+  bgWord: string;
+  enWord: string;
+}
+
+interface Level {
+  id: number;
+  title: string;
+  description: string;
+  color: string;
+  letters: Letter[];
+}
+
+const ALPHABET_DATA: Level[] = [
   {
     id: 1,
     title: "Level 1: Identical Twins",
@@ -65,41 +83,110 @@ const ALPHABET_DATA = [
   }
 ];
 
-const StarIcon = ({ className }) => (
+const levelCard = cva(styles.levelCard, {
+  variants: {
+    levelId: {
+      1: styles.levelCardL1,
+      2: styles.levelCardL2,
+      3: styles.levelCardL3,
+      4: styles.levelCardL4,
+    }
+  }
+});
+
+const badgeIndex = cva(styles.badgeIndex, {
+  variants: {
+    levelId: {
+      1: styles.badgeL1,
+      2: styles.badgeL2,
+      3: styles.badgeL3,
+      4: styles.badgeL4,
+    }
+  }
+});
+
+const progressBarFill = cva(styles.progressBarFill, {
+  variants: {
+    levelId: {
+      1: styles.barL1,
+      2: styles.barL2,
+      3: styles.barL3,
+      4: styles.barL4,
+    }
+  }
+});
+
+const cardBack = cva([styles.cardFace, styles.cardBack], {
+  variants: {
+    levelId: {
+      1: styles.backL1,
+      2: styles.backL2,
+      3: styles.backL3,
+      4: styles.backL4,
+    }
+  }
+});
+
+const quizOptionBtn = cva(styles.quizBtn, {
+  variants: {
+    state: {
+      default: styles.quizBtnDefault,
+      correct: styles.quizBtnCorrect,
+      incorrect: styles.quizBtnIncorrect,
+      disabled: styles.quizBtnDisabled,
+    }
+  },
+  defaultVariants: {
+    state: 'default'
+  }
+});
+
+interface IconProps {
+  className?: string;
+}
+
+const StarIcon = ({ className }: IconProps) => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className}>
     <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
   </svg>
 );
 
-const VolumeIcon = ({ className }) => (
+const VolumeIcon = ({ className }: IconProps) => (
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className={className}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
   </svg>
 );
 
-const FlameIcon = ({ className }) => (
+const FlameIcon = ({ className }: IconProps) => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className}>
     <path fillRule="evenodd" d="M12.963 2.286a.75.75 0 00-1.071-.136 9.742 9.742 0 00-3.539 6.177A7.547 7.547 0 016.648 6.61a.75.75 0 00-1.152-.082A9 9 0 1015.68 4.534a7.46 7.46 0 01-2.717-2.248zM15.75 14.25a3.75 3.75 0 11-7.313-1.172c.628.465 1.35.81 2.133 1a5.99 5.99 0 011.925-3.545 3.75 3.75 0 013.255 3.717z" clipRule="evenodd" />
   </svg>
 );
 
+interface QuizQuestion {
+  questionLetter: string;
+  correctAnswer: string;
+  options: string[];
+  sound: string;
+}
+
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('menu');
-  const [totalXP, setTotalXP] = useState(0);
+  const [currentScreen, setCurrentScreen] = useState<string>('menu');
+  const [totalXP, setTotalXP] = useState<number>(0);
   
-  const [activeLevel, setActiveLevel] = useState(null);
-  const [flashcardIndex, setFlashcardIndex] = useState(0);
-  const [isFlipped, setIsFlipped] = useState(false);
+  const [activeLevel, setActiveLevel] = useState<Level | null>(null);
+  const [flashcardIndex, setFlashcardIndex] = useState<number>(0);
+  const [isFlipped, setIsFlipped] = useState<boolean>(false);
   
-  const [quizQuestions, setQuizQuestions] = useState([]);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState(null);
-  const [floatingText, setFloatingText] = useState(null);
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
+  const [streak, setStreak] = useState<number>(0);
+  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [floatingText, setFloatingText] = useState<string | null>(null);
 
   const allLetters = ALPHABET_DATA.flatMap(level => level.letters);
 
-  const speak = useCallback((text) => {
+  const speak = useCallback((text: string) => {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
@@ -109,7 +196,7 @@ export default function App() {
     }
   }, []);
 
-  const startLearning = (level) => {
+  const startLearning = (level: Level) => {
     setActiveLevel(level);
     setFlashcardIndex(0);
     setIsFlipped(false);
@@ -118,6 +205,7 @@ export default function App() {
   };
 
   const flipCard = () => {
+    if (!activeLevel) return;
     setIsFlipped(!isFlipped);
     if (!isFlipped) {
       const letter = activeLevel.letters[flashcardIndex];
@@ -126,6 +214,7 @@ export default function App() {
   };
 
   const nextFlashcard = () => {
+    if (!activeLevel) return;
     if (flashcardIndex < activeLevel.letters.length - 1) {
       setFlashcardIndex(prev => prev + 1);
       setIsFlipped(false);
@@ -135,9 +224,9 @@ export default function App() {
     }
   };
 
-  const prepareQuiz = (level) => {
+  const prepareQuiz = (level: Level) => {
     const questions = level.letters.map(letter => {
-      const wrongAnswers = [];
+      const wrongAnswers: string[] = [];
       while (wrongAnswers.length < 3) {
         const randomLetter = allLetters[Math.floor(Math.random() * allLetters.length)];
         if (randomLetter.lat !== letter.lat && !wrongAnswers.includes(randomLetter.lat)) {
@@ -155,7 +244,7 @@ export default function App() {
     setCurrentScreen('quiz');
   };
 
-  const handleAnswer = (answer) => {
+  const handleAnswer = (answer: string) => {
     if (selectedAnswer !== null) return; 
     
     setSelectedAnswer(answer);
@@ -196,20 +285,22 @@ export default function App() {
   };
 
   const renderTopBar = () => (
-    <div className="w-full flex justify-between items-center mb-8 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-      <button onClick={backToMenu} className="text-slate-400 hover:text-slate-700 font-bold flex items-center transition-colors">
-        <svg className="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"></path></svg>
+    <div className={styles.topBar}>
+      <button onClick={backToMenu} className={styles.backBtn}>
+        <svg className={styles.backIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7"></path>
+        </svg>
         {currentScreen === 'menu' ? 'Home' : 'Back'}
       </button>
-      <div className="flex items-center gap-4">
+      <div className={styles.badgesGroup}>
         {streak >= 3 && currentScreen === 'quiz' && (
-          <div className="flex items-center text-orange-500 font-black animate-bounce">
-            <FlameIcon className="w-6 h-6 mr-1" />
+          <div className={`${styles.streakBadge} animate-bounce-slow`}>
+            <FlameIcon className={styles.streakIcon} />
             {streak} Streak!
           </div>
         )}
-        <div className="flex items-center bg-amber-100 text-amber-600 px-4 py-2 rounded-xl font-black shadow-inner">
-          <StarIcon className="w-5 h-5 mr-2" />
+        <div className={styles.xpBadge}>
+          <StarIcon className={styles.xpIcon} />
           {totalXP} XP
         </div>
       </div>
@@ -217,32 +308,29 @@ export default function App() {
   );
 
   const renderMenu = () => (
-    <div className="space-y-8 animate-fade-in pb-12">
-      <div className="text-center space-y-3">
-        <h1 className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 tracking-tight">
-          Bulgarian Quest
-        </h1>
-        <p className="text-slate-500 font-medium text-lg">Master the Cyrillic alphabet and earn XP</p>
+    <div className={`${styles.menuScreen} animate-fade-in`}>
+      <div className={styles.titleSection}>
+        <h1 className={styles.title}>Bulgarian Quest</h1>
+        <p className={styles.subtitle}>Master the Cyrillic alphabet and earn XP</p>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+      <div className={styles.levelsGrid}>
         {ALPHABET_DATA.map((level, idx) => (
           <button
             key={level.id}
             onClick={() => startLearning(level)}
-            className="text-left bg-white p-8 rounded-3xl shadow-sm border-2 border-slate-100 hover:shadow-xl hover:border-transparent hover:-translate-y-1 transition-all duration-300 group relative overflow-hidden w-full focus:outline-none"
+            className={levelCard({ levelId: level.id as 1 | 2 | 3 | 4 })}
           >
-            <div className={`absolute top-0 right-0 w-48 h-48 bg-gradient-to-br ${level.color} rounded-full blur-3xl opacity-10 -mr-10 -mt-10 transition-opacity group-hover:opacity-30`}></div>
-            <div className="relative z-10 flex justify-between items-start mb-4">
-              <h2 className="text-2xl font-black text-slate-800">{level.title}</h2>
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br ${level.color} text-white font-bold shadow-md`}>
+            <div className={styles.cardHeader}>
+              <h2 className={styles.levelTitle}>{level.title}</h2>
+              <div className={badgeIndex({ levelId: level.id as 1 | 2 | 3 | 4 })}>
                 {idx + 1}
               </div>
             </div>
-            <p className="text-slate-500 relative z-10 mb-6 min-h-[48px]">{level.description}</p>
-            <div className="flex flex-wrap gap-2 relative z-10">
+            <p className={styles.levelDesc}>{level.description}</p>
+            <div className={styles.letterPills}>
               {level.letters.map((l, i) => (
-                <span key={i} className="inline-block bg-slate-50 border border-slate-200 text-slate-700 text-sm px-3 py-1.5 rounded-lg font-bold shadow-sm">
+                <span key={i} className={styles.letterPill}>
                   {l.cyr}
                 </span>
               ))}
@@ -254,55 +342,57 @@ export default function App() {
   );
 
   const renderLearn = () => {
+    if (!activeLevel) return null;
     const currentLetter = activeLevel.letters[flashcardIndex];
-    const progress = ((flashcardIndex) / activeLevel.letters.length) * 100;
+    const progress = (flashcardIndex / activeLevel.letters.length) * 100;
 
     return (
-      <div className="max-w-md mx-auto w-full animate-fade-in flex flex-col items-center pb-12">
-        <div className="w-full flex justify-between items-center mb-4 text-slate-500 font-bold uppercase tracking-wider text-sm">
+      <div className={`${styles.learnScreen} animate-fade-in`}>
+        <div className={styles.progressInfo}>
           <span>{activeLevel.title}</span>
           <span>{flashcardIndex + 1} / {activeLevel.letters.length}</span>
         </div>
 
-        <div className="w-full bg-slate-200 h-3 rounded-full mb-8 overflow-hidden shadow-inner">
-          <div className={`bg-gradient-to-r ${activeLevel.color} h-full transition-all duration-500 ease-out`} style={{ width: `${progress}%` }}></div>
+        <div className={styles.progressBar}>
+          <div 
+            className={progressBarFill({ levelId: activeLevel.id as 1 | 2 | 3 | 4 })} 
+            style={{ width: `${progress}%` }}
+          ></div>
         </div>
 
         <div 
           onClick={flipCard}
-          className="w-full aspect-[4/5] relative cursor-pointer group perspective-1000 mb-8"
+          className={styles.flashcardWrapper}
         >
-          <div className={`w-full h-full absolute transition-transform duration-700 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
+          <div className={`${styles.flashcardInner} ${isFlipped ? styles.flashcardInnerFlipped : ''}`}>
             {/* Front of card */}
-            <div className="absolute w-full h-full bg-white rounded-[2.5rem] shadow-xl border-4 border-slate-50 flex flex-col items-center justify-center backface-hidden">
+            <div className={`${styles.cardFace} ${styles.cardFront}`}>
               <button 
                 onClick={(e) => { e.stopPropagation(); speak(currentLetter.cyr); }}
-                className="absolute top-6 right-6 p-3 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600 transition-colors focus:outline-none"
+                className={`${styles.volumeBtn} ${styles.frontVolBtn}`}
               >
-                <VolumeIcon className="w-6 h-6" />
+                <VolumeIcon className={styles.volIcon} />
               </button>
-              <span className="text-9xl font-black text-slate-800 mb-6 drop-shadow-md">{currentLetter.cyr}</span>
-              <div className="px-6 py-2 bg-slate-100 rounded-full text-slate-500 font-bold uppercase tracking-wide text-sm animate-pulse">
-                Tap to flip
-              </div>
+              <span className={styles.charCyr}>{currentLetter.cyr}</span>
+              <div className={styles.tapTip}>Tap to flip</div>
             </div>
 
             {/* Back of card */}
-            <div className={`absolute w-full h-full rounded-[2.5rem] shadow-xl border-4 border-white flex flex-col items-center justify-center backface-hidden rotate-y-180 text-white p-8 text-center bg-gradient-to-br ${activeLevel.color}`}>
+            <div className={cardBack({ levelId: activeLevel.id as 1 | 2 | 3 | 4 })}>
               <button 
                 onClick={(e) => { e.stopPropagation(); speak(`${currentLetter.cyr}, ${currentLetter.bgWord}`); }}
-                className="absolute top-6 right-6 p-3 bg-white/20 hover:bg-white/30 rounded-full text-white transition-colors backdrop-blur-sm focus:outline-none"
+                className={`${styles.volumeBtn} ${styles.backVolBtn}`}
               >
-                <VolumeIcon className="w-6 h-6" />
+                <VolumeIcon className={styles.volIcon} />
               </button>
-              <span className="text-8xl font-black mb-2 drop-shadow-lg">{currentLetter.lat}</span>
-              <span className="bg-black/20 px-4 py-2 rounded-xl text-white font-medium mb-8 backdrop-blur-sm">
+              <span className={styles.charLat}>{currentLetter.lat}</span>
+              <span className={styles.charSound}>
                 {currentLetter.sound}
               </span>
-              <div className="bg-white/10 p-6 rounded-2xl w-full backdrop-blur-sm border border-white/20">
-                <span className="block text-white/70 text-xs uppercase tracking-widest mb-2 font-bold">Vocabulary</span>
-                <span className="text-3xl font-black block mb-1 drop-shadow-sm">{currentLetter.bgWord}</span>
-                <span className="text-lg font-medium text-white/90">{currentLetter.enWord}</span>
+              <div className={styles.vocabDrawer}>
+                <span className={styles.vocabLabel}>Vocabulary</span>
+                <span className={styles.vocabWord}>{currentLetter.bgWord}</span>
+                <span className={styles.vocabEn}>{currentLetter.enWord}</span>
               </div>
             </div>
           </div>
@@ -310,7 +400,7 @@ export default function App() {
 
         <button 
           onClick={nextFlashcard}
-          className="w-full bg-slate-800 hover:bg-slate-900 text-white font-black text-lg py-5 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 active:translate-y-0 focus:outline-none"
+          className={styles.ctaBtn}
         >
           {flashcardIndex < activeLevel.letters.length - 1 ? 'Next Letter' : 'Start Boss Quiz ⚔️'}
         </button>
@@ -320,45 +410,44 @@ export default function App() {
 
   const renderQuiz = () => {
     const question = quizQuestions[currentQuestionIndex];
-    const progress = ((currentQuestionIndex) / quizQuestions.length) * 100;
+    if (!question) return null;
+    const progress = (currentQuestionIndex / quizQuestions.length) * 100;
 
     return (
-      <div className="max-w-md mx-auto w-full animate-fade-in flex flex-col items-center relative pb-12">
+      <div className={`${styles.quizScreen} animate-fade-in`}>
         {floatingText && (
-          <div className="absolute top-1/4 z-50 text-3xl font-black text-amber-500 floating-text drop-shadow-lg">
+          <div className={`${styles.floatingText} floating-text`}>
             {floatingText}
           </div>
         )}
 
-        <div className="w-full bg-slate-200 h-3 rounded-full mb-8 overflow-hidden shadow-inner">
-          <div className="bg-emerald-500 h-full transition-all duration-500 ease-out" style={{ width: `${progress}%` }}></div>
+        <div className={styles.progressBar}>
+          <div className={`${styles.progressBarFill} ${styles.barL3}`} style={{ width: `${progress}%` }}></div>
         </div>
 
-        <div className="bg-white w-full py-16 rounded-[2.5rem] shadow-xl border-4 border-slate-50 flex flex-col items-center justify-center mb-8 relative">
+        <div className={styles.quizQuestionCard}>
           <button 
             onClick={() => speak(question.questionLetter)}
-            className="absolute top-4 right-4 p-3 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-500 transition-colors focus:outline-none"
+            className={`${styles.volumeBtn} ${styles.frontVolBtn}`}
           >
-            <VolumeIcon className="w-5 h-5" />
+            <VolumeIcon className={styles.volIcon} />
           </button>
-          <span className="text-slate-400 font-bold uppercase tracking-wider text-sm mb-4">Find the sound</span>
-          <span className="text-9xl font-black text-slate-800 drop-shadow-sm">{question.questionLetter}</span>
+          <span className={styles.quizLabel}>Find the sound</span>
+          <span className={styles.quizLetter}>{question.questionLetter}</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 w-full">
+        <div className={styles.optionsGrid}>
           {question.options.map((opt, idx) => {
-            let buttonClass = "bg-white border-b-4 border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300";
+            let buttonState: 'default' | 'correct' | 'incorrect' | 'disabled' = 'default';
             
             if (selectedAnswer !== null) {
               if (opt === question.correctAnswer) {
-                buttonClass = "bg-emerald-500 border-emerald-600 text-white border-b-4 shadow-lg scale-[1.02] z-10";
+                buttonState = 'correct';
               } else if (opt === selectedAnswer) {
-                buttonClass = "bg-rose-500 border-rose-600 text-white border-b-0 translate-y-1";
+                buttonState = 'incorrect';
               } else {
-                buttonClass = "bg-slate-100 border-slate-200 text-slate-400 opacity-50 border-b-0 translate-y-1";
+                buttonState = 'disabled';
               }
-            } else {
-               buttonClass += " active:border-b-0 active:translate-y-1";
             }
 
             return (
@@ -366,11 +455,11 @@ export default function App() {
                 key={idx}
                 onClick={() => handleAnswer(opt)}
                 disabled={selectedAnswer !== null}
-                className={`py-6 rounded-2xl text-3xl font-black transition-all duration-150 ease-out focus:outline-none ${buttonClass}`}
+                className={quizOptionBtn({ state: buttonState })}
               >
                 {opt}
               </button>
-            )
+            );
           })}
         </div>
       </div>
@@ -382,20 +471,20 @@ export default function App() {
     const isPerfect = streak === total;
     
     return (
-      <div className="w-full animate-fade-in flex flex-col items-center pb-12">
-        <h2 className="text-5xl font-black text-slate-800 mb-4">Level Complete!</h2>
-        <p className="text-xl text-slate-500 mb-8">Great job practicing your Cyrillic.</p>
+      <div className={`${styles.summaryScreen} animate-fade-in`}>
+        <h2 className={styles.summaryTitle}>Level Complete!</h2>
+        <p className={styles.summaryDesc}>Great job practicing your Cyrillic.</p>
         
         {isPerfect && (
-          <div className="bg-orange-100 text-orange-500 px-6 py-3 rounded-2xl font-black text-2xl mb-8 animate-bounce flex items-center shadow-sm">
-            <FlameIcon className="w-8 h-8 mr-2" />
+          <div className={`${styles.perfectBadge} animate-bounce-slow`}>
+            <FlameIcon className={styles.perfectIcon} />
             Perfect Run!
           </div>
         )}
         
         <button 
           onClick={backToMenu}
-          className="w-full max-w-sm bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xl py-5 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 active:translate-y-0 focus:outline-none"
+          className={styles.ctaBtn}
         >
           Back to Menu
         </button>
@@ -404,53 +493,15 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans p-4 sm:p-6 flex flex-col items-center selection:bg-indigo-200 select-none">
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes floatUp {
-          0% { opacity: 1; transform: translateY(0) scale(1); }
-          100% { opacity: 0; transform: translateY(-50px) scale(1.5); }
-        }
-        .animate-fade-in {
-          animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .floating-text {
-          animation: floatUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .perspective-1000 {
-          perspective: 1000px;
-        }
-        .transform-style-3d {
-          transform-style: preserve-3d;
-        }
-        .backface-hidden {
-          backface-visibility: hidden;
-          -webkit-backface-visibility: hidden;
-        }
-        .rotate-y-180 {
-          transform: rotateY(180deg);
-        }
-        * {
-          -webkit-tap-highlight-color: transparent;
-        }
-        body {
-          overscroll-behavior-y: none;
-        }
-      `}</style>
+    <div className={styles.container}>
+      {renderTopBar()}
       
-      <div className="w-full max-w-4xl mx-auto flex flex-col min-h-[90vh]">
-        {renderTopBar()}
-        
-        <div className="flex-grow flex flex-col justify-center">
-          {currentScreen === 'menu' && renderMenu()}
-          {currentScreen === 'learn' && renderLearn()}
-          {currentScreen === 'quiz' && renderQuiz()}
-          {currentScreen === 'summary' && renderSummary()}
-        </div>
-      </div>
+      <main className={styles.main}>
+        {currentScreen === 'menu' && renderMenu()}
+        {currentScreen === 'learn' && renderLearn()}
+        {currentScreen === 'quiz' && renderQuiz()}
+        {currentScreen === 'summary' && renderSummary()}
+      </main>
     </div>
   );
 }
